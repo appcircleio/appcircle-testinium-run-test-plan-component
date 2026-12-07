@@ -3,7 +3,10 @@
 require 'net/http'
 require 'json'
 require 'date'
-require 'colored'
+begin
+  require 'colored'
+rescue LoadError
+end
 
 def env_has_key(key)
   ENV[key].nil? || ENV[key].empty? ? abort("Missing #{key}.".red) : ENV[key]
@@ -14,18 +17,8 @@ def get_env_variable(key)
 end
 
 MINUTES_IN_A_DAY = 1440
-$username = env_has_key('AC_TESTINIUM_USERNAME')
-$password = env_has_key('AC_TESTINIUM_PASSWORD')
-$plan_id = env_has_key('AC_TESTINIUM_PLAN_ID')
-$company_id = get_env_variable('AC_TESTINIUM_COMPANY_ID')
-$ac_max_failure_percentage = (get_env_variable('AC_TESTINIUM_MAX_FAIL_PERCENTAGE') || 0).to_i
-$env_file_path = env_has_key('AC_ENV_FILE_PATH')
-$output_dir = env_has_key('AC_OUTPUT_DIR')
-$each_api_max_retry_count = env_has_key('AC_TESTINIUM_MAX_API_RETRY_COUNT').to_i
-$end_time = DateTime.now + Rational(env_has_key('AC_TESTINIUM_TIMEOUT').to_i, MINUTES_IN_A_DAY)
 $check_api_time_period = 30
 $cloud_base_url = "https://testinium.io/"
-$ent_base_url = get_env_variable('AC_TESTINIUM_ENTERPRISE_BASE_URL')
 
 def get_base_url
   URI.join($ent_base_url || $cloud_base_url, "Testinium.RestApi/api").to_s
@@ -188,6 +181,7 @@ def get_report(execution_id, access_token)
 
     File.write(report_file_path, JSON.pretty_generate(parsed_response))
     result_summary = parsed_response[:result_summary]
+    raise "Test report for execution #{execution_id} is missing 'result_summary': #{parsed_response}" if result_summary.nil?
     puts "Test result summary: #{result_summary}".yellow
     result_failure_summary = result_summary[:FAILURE] || 0
     result_error_summary = result_summary[:ERROR] || 0
@@ -222,9 +216,21 @@ def get_report(execution_id, access_token)
   end
 end
 
-access_token = login()
-check_status(access_token)
-select_app(access_token) if $ent_base_url
-execution_id = start(access_token)
-check_status(access_token)
-get_report(execution_id, access_token)
+if __FILE__ == $PROGRAM_NAME
+  $username = env_has_key('AC_TESTINIUM_USERNAME')
+  $password = env_has_key('AC_TESTINIUM_PASSWORD')
+  $plan_id = env_has_key('AC_TESTINIUM_PLAN_ID')
+  $company_id = get_env_variable('AC_TESTINIUM_COMPANY_ID')
+  $ac_max_failure_percentage = (get_env_variable('AC_TESTINIUM_MAX_FAIL_PERCENTAGE') || 0).to_i
+  $env_file_path = env_has_key('AC_ENV_FILE_PATH')
+  $output_dir = env_has_key('AC_OUTPUT_DIR')
+  $each_api_max_retry_count = env_has_key('AC_TESTINIUM_MAX_API_RETRY_COUNT').to_i
+  $end_time = DateTime.now + Rational(env_has_key('AC_TESTINIUM_TIMEOUT').to_i, MINUTES_IN_A_DAY)
+  $ent_base_url = get_env_variable('AC_TESTINIUM_ENTERPRISE_BASE_URL')
+  access_token = login()
+  check_status(access_token)
+  select_app(access_token) if $ent_base_url
+  execution_id = start(access_token)
+  check_status(access_token)
+  get_report(execution_id, access_token)
+end

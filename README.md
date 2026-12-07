@@ -24,3 +24,13 @@ Execute your test plans with Testinium as part of your Appcircle pipeline. This 
 - `AC_TESTINIUM_RESULT_FAILURE_SUMMARY`: Total number of failures in test results.
 - `AC_TESTINIUM_RESULT_ERROR_SUMMARY`: Total number of errors in test results.
 - `AC_TESTINIUM_RESULT_SUCCESS_SUMMARY`: Total number of successes in test results.
+
+## Running tests
+
+Requires the [RSpec](https://rspec.info) gem and the Ruby standard library (Coverage). No Gemfile or Bundler needed.
+
+```bash
+ruby test/test_main.rb
+```
+
+A coverage report is printed at the end of each run.
